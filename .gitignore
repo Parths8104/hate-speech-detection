@@ -11,6 +11,7 @@ htmlcov/
 # data & model artifacts (keep the repo light; regenerate via the pipeline)
 /data/*.csv
 !/data/sample.csv
+/models/evaluation/
 /models/*.joblib
 /models/*.json
 /models/*.png

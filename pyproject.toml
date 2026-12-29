@@ -5,11 +5,19 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hsd"
 version = "1.0.0"
-description = "Hate speech detection: a calibrated TF-IDF ensemble with word and character n-grams, an evaluation harness, and a FastAPI inference service."
+description = "Hate speech detection: a TF-IDF ensemble with word and character n-grams, an evaluation harness, and a FastAPI inference service."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Parth Sojitra", email = "psojitraswe@gmail.com" }]
+
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=4.1", "ruff>=0.4", "httpx>=0.27", "httpx2>=2.0"]
 
 [project.scripts]
 hsd-train = "hsd.train:main"

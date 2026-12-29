@@ -3,19 +3,20 @@
 Using pydantic gives validation and editor autocomplete, and keeps every
 tunable in one versioned place rather than scattered through the code.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class DataCfg(BaseModel):
     path: str
     text_column: str = "text"
     label_column: str = "label"
-    test_size: float = 0.2
+    test_size: float = Field(0.2, gt=0, lt=1)
     sample_size: int | None = None
 
 
@@ -25,7 +26,7 @@ class PreprocessCfg(BaseModel):
     strip_mentions: bool = True
     strip_hashtags: bool = False
     collapse_repeats: bool = True
-    min_token_len: int = 1
+    min_token_len: int = Field(1, ge=1)
 
 
 class VectorizerCfg(BaseModel):
@@ -61,9 +62,16 @@ class ModelCfg(BaseModel):
     linear_svc: LinearSVCCfg = LinearSVCCfg()
     random_forest: RandomForestCfg = RandomForestCfg()
 
+    @field_validator("weights")
+    @classmethod
+    def valid_weights(cls, value: list[float]) -> list[float]:
+        if len(value) != 3 or any(w < 0 for w in value) or sum(value) <= 0:
+            raise ValueError("Supply three nonnegative weights with positive sum")
+        return value
+
 
 class TrainCfg(BaseModel):
-    cv_folds: int = 5
+    cv_folds: int = Field(5, ge=2)
     grid_search: bool = False
     artifact_dir: str = "models"
 

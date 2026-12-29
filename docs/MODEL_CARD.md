@@ -1,58 +1,25 @@
-# Model Card — Hate Speech Detection
-
-## Overview
-
-A text classifier that labels short documents as `hate`, `offensive`, or `neither`.
-It combines word and character TF-IDF features with a calibrated soft-voting
-ensemble (logistic regression, linear SVC, random forest).
+# Model card
 
 ## Intended use
 
-- **Intended:** as a first-pass triage signal in content-moderation tooling, to
-  surface likely-harmful content for human review, and as a teaching example of a
-  reproducible classical-ML text-classification pipeline.
-- **Not intended:** as a fully automated moderation decision-maker. Predictions
-  should support human reviewers, not replace them. The model should not be used
-  to take punitive action against users without human oversight.
+Offline study of English short-text classification. The original labels reflect the annotation process of Davidson et al. (2017). Context, quotation, identity terms and dialect can affect errors. No subgroup or temporal robustness study was performed. Avoid automated sanctions.
 
-## Training data
+## Data and protocol
 
-Designed for the public Davidson et al. (2017) dataset (~24.8k labeled tweets,
-three classes). The dataset is imbalanced: the `offensive` class dominates, `hate`
-is the minority class. See `data/README.md`. No dataset is redistributed in this
-repo; only a tiny synthetic sample is committed.
+The raw file held 24,783 examples. Cleaning removed one empty text, 69 records belonging to conflicting normalized-label groups and 279 repeated normalized texts. The remaining 24,434 examples split into 19,547 training and 4,887 held-out examples using seed 42. No normalized string appears on both sides. Similar posts, authors and time periods can still overlap. Removing disagreement may bias the evaluation toward clearer cases.
 
-## Evaluation
+The evaluation configuration uses word unigrams and bigrams, character-within-word n-grams of lengths 2–5, a 40-tree forest with maximum depth 40, three outer stratified folds and three calibration folds inside the SVM. Each outer training fold fits its own vocabulary. The SVM calibrator sees shared features within that outer fold. For stricter calibration studies, fit the vectorizer separately inside each calibration split and evaluate reliability on an independent calibration set.
 
-- Headline metric is **macro F1**, not accuracy, because the data is imbalanced and
-  accuracy over-rewards predicting the majority class.
-- Reported alongside a **majority-class baseline** so the lift is honest.
-- 5-fold stratified cross-validation on the training split, plus a held-out test set.
-- A row-normalized confusion matrix is saved to `models/reports/`.
+## Held-out error analysis
 
-Run `python -m hsd.train` to reproduce the numbers; results are written to
-`models/metrics.json`. Report the numbers your run produces. Do not copy metrics
-you have not reproduced.
+| Actual label | Predicted hate | Predicted neither | Predicted offensive |
+| --- | ---: | ---: | ---: |
+| Hate | 97 | 35 | 149 |
+| Neither | 5 | 754 | 61 |
+| Offensive | 107 | 123 | 3,556 |
 
-## Limitations and risks
+The ensemble achieved macro F1 0.7361, weighted F1 0.8984 and accuracy 0.9018. Its hate-class F1 was 0.3959. The historical `pr_auc_*` keys use scikit-learn average precision, with 0.3730 for hate. The mean of the three outer macro F1 scores was 0.7403 with standard deviation 0.0039. That spread is descriptive, not a confidence interval.
 
-- **Class confusion:** the hardest boundary is `hate` vs `offensive`; profanity
-  is not the same as targeted hate, and the model can conflate them. This is a
-  known difficulty on this dataset, not a bug to paper over.
-- **Annotation bias:** labels reflect the original annotators' judgments, which
-  carry cultural and dialectal bias. Models trained on this data can over-flag
-  African American English; this is documented in the dataset's own literature and
-  must be weighed before any deployment.
-- **Domain shift:** trained on tweets; performance will drop on long-form text,
-  other platforms, or other time periods.
-- **Adversarial evasion:** character n-grams help against light obfuscation, but a
-  motivated adversary can still evade a static model.
-- **Language:** word features are language-specific. Character n-grams generalize
-  better, but the model should be retrained per target language or corpus.
+## Next validation
 
-## Ethical considerations
-
-Hate speech classification carries real risk of unfair, biased outcomes if
-deployed naively. This model is a triage aid, not an arbiter. Any deployment
-should include human review, an appeals path, monitoring for disparate error
-rates across groups, and periodic re-evaluation.
+Compare class-specific thresholds using a validation split. Record false positives per 1,000 reviews, recall, calibration and review volume. Freeze the choice before evaluation on a new test set. Inspect failure categories with appropriate reviewer safeguards. The checked-in aggregate reports contain no tweet text.

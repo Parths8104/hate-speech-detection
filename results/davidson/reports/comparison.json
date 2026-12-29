@@ -1,0 +1,89 @@
+{
+  "source": "https://github.com/t-davidson/hate-speech-and-offensive-language/blob/master/data/labeled_data.csv",
+  "source_blob": "4f51a1ce6526ff5059da4f85cf4ea413db2c6a8b",
+  "raw_rows": 24783,
+  "empty_cleaned": 1,
+  "ambiguous_rows": 69,
+  "duplicates": 279,
+  "label_order": [
+    "hate",
+    "neither",
+    "offensive"
+  ],
+  "ensemble_confusion_matrix": [
+    [
+      97,
+      35,
+      149
+    ],
+    [
+      5,
+      754,
+      61
+    ],
+    [
+      107,
+      123,
+      3556
+    ]
+  ],
+  "logistic_regression": {
+    "hate": {
+      "precision": 0.36054421768707484,
+      "recall": 0.5658362989323843,
+      "f1-score": 0.4404432132963989,
+      "support": 281.0
+    },
+    "neither": {
+      "precision": 0.7916241062308478,
+      "recall": 0.9451219512195121,
+      "f1-score": 0.8615897720956087,
+      "support": 820.0
+    },
+    "offensive": {
+      "precision": 0.9671185462936256,
+      "recall": 0.8856312731114633,
+      "f1-score": 0.9245829312008824,
+      "support": 3786.0
+    },
+    "accuracy": 0.8772252915899325,
+    "macro avg": {
+      "precision": 0.7064289567371826,
+      "recall": 0.79886317442112,
+      "f1-score": 0.7422053055309634,
+      "support": 4887.0
+    },
+    "weighted avg": {
+      "precision": 0.902794251800088,
+      "recall": 0.8772252915899325,
+      "f1-score": 0.8861753905425063,
+      "support": 4887.0
+    }
+  },
+  "linear_confusion_matrix": [
+    [
+      159,
+      38,
+      84
+    ],
+    [
+      15,
+      775,
+      30
+    ],
+    [
+      267,
+      166,
+      3353
+    ]
+  ],
+  "versions": {
+    "scikit-learn": "1.5.2",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "joblib": "1.5.3",
+    "pandas": "2.2.3",
+    "pydantic": "2.14.4",
+    "matplotlib": "3.10.8"
+  }
+}
