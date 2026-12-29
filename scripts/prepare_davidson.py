@@ -3,6 +3,7 @@
 Usage:
     python scripts/prepare_davidson.py --in labeled_data.csv --out data/dataset.csv
 """
+
 from __future__ import annotations
 
 import argparse
@@ -21,10 +22,10 @@ def main() -> None:
     df = pd.read_csv(args.inp)
     if "tweet" not in df.columns or "class" not in df.columns:
         raise SystemExit(
-            "Expected columns 'tweet' and 'class' in the Davidson CSV. "
-            f"Found: {list(df.columns)}"
+            f"Expected columns 'tweet' and 'class' in the Davidson CSV. Found: {list(df.columns)}"
         )
 
+    df = df.dropna(subset=["tweet", "class"])
     out = pd.DataFrame(
         {"text": df["tweet"].astype(str), "label": df["class"].map(CLASS_MAP)}
     ).dropna()

@@ -1,7 +1,7 @@
 .PHONY: install test lint train sample serve docker clean
 
 install:
-	pip install -e ".[dev]" || pip install -r requirements-dev.txt && pip install -e .
+	python -m pip install -e ".[dev]"
 
 test:
 	pytest -q

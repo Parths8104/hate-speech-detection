@@ -1,0 +1,77 @@
+{
+  "sklearn": "1.5.2",
+  "config": {
+    "seed": 42,
+    "data": {
+      "path": "data/dataset.csv",
+      "text_column": "text",
+      "label_column": "label",
+      "test_size": 0.2,
+      "sample_size": null
+    },
+    "preprocess": {
+      "lowercase": true,
+      "strip_urls": true,
+      "strip_mentions": true,
+      "strip_hashtags": false,
+      "collapse_repeats": true,
+      "min_token_len": 1
+    },
+    "features": {
+      "word": {
+        "ngram_range": [
+          1,
+          2
+        ],
+        "min_df": 3,
+        "max_features": 50000,
+        "sublinear_tf": true
+      },
+      "char": {
+        "ngram_range": [
+          2,
+          5
+        ],
+        "min_df": 3,
+        "max_features": 50000,
+        "sublinear_tf": true
+      }
+    },
+    "model": {
+      "weights": [
+        2.0,
+        2.0,
+        1.0
+      ],
+      "logreg": {
+        "C": 1.0,
+        "max_iter": 2000
+      },
+      "linear_svc": {
+        "C": 1.0
+      },
+      "random_forest": {
+        "n_estimators": 40,
+        "max_depth": 40,
+        "n_jobs": 3
+      }
+    },
+    "train": {
+      "cv_folds": 3,
+      "grid_search": false,
+      "artifact_dir": "models/evaluation"
+    }
+  },
+  "train_count": 19547,
+  "test_count": 4887,
+  "labels": [
+    "hate",
+    "neither",
+    "offensive"
+  ],
+  "cv_scores": [
+    0.7357299166987628,
+    0.7453199681770234,
+    0.7398648359405265
+  ]
+}

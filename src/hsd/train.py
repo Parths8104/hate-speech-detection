@@ -5,6 +5,7 @@ Run:
 or, after `pip install -e .`:
     hsd-train --config config/config.yaml
 """
+
 from __future__ import annotations
 
 import argparse
@@ -14,7 +15,11 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+import sklearn
+from sklearn.base import clone
+from sklearn.metrics import f1_score
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_score
+from sklearn.pipeline import Pipeline
 
 from hsd.config import Config, load_config
 from hsd.data import build_dataset
@@ -35,7 +40,9 @@ def _maybe_grid_search(pipeline, X_train, y_train, cfg: Config):
         "clf__svc__estimator__C": [0.5, 1.0, 2.0],
     }
     cv = StratifiedKFold(n_splits=cfg.train.cv_folds, shuffle=True, random_state=cfg.seed)
-    search = GridSearchCV(pipeline, grid, scoring="f1_macro", cv=cv, n_jobs=-1, verbose=1)
+    search = GridSearchCV(
+        pipeline, grid, scoring="f1_macro", cv=cv, n_jobs=1, error_score="raise", verbose=1
+    )
     search.fit(X_train, y_train)
     print(f"[grid] best params: {search.best_params_}")
     print(f"[grid] best CV f1_macro: {search.best_score_:.4f}")
@@ -59,7 +66,7 @@ def main() -> None:
     print("[2/5] Cross-validating...")
     cv = StratifiedKFold(n_splits=cfg.train.cv_folds, shuffle=True, random_state=cfg.seed)
     cv_scores = cross_val_score(
-        pipeline, ds.X_train, ds.y_train, scoring="f1_macro", cv=cv, n_jobs=-1
+        pipeline, ds.X_train, ds.y_train, scoring="f1_macro", cv=cv, n_jobs=1, error_score="raise"
     )
     print(f"      CV f1_macro: {cv_scores.mean():.4f} +/- {cv_scores.std():.4f}")
 
@@ -77,6 +84,18 @@ def main() -> None:
     score_labels = list(pipeline.classes_)
 
     metrics = compute_metrics(ds.y_test, y_pred)
+    # Fixed, inexpensive comparator. Do not select a model on these scores.
+    linear = Pipeline(
+        [
+            ("clean", clone(pipeline.named_steps["clean"])),
+            ("features", clone(pipeline.named_steps["features"])),
+            ("clf", clone(pipeline.named_steps["clf"].estimators[0][1])),
+        ]
+    )
+    linear.fit(ds.X_train, ds.y_train)
+    metrics["linear_f1_macro"] = round(
+        float(f1_score(ds.y_test, linear.predict(ds.X_test), average="macro")), 4
+    )
     metrics.update(compute_pr_auc(ds.y_test, y_score, score_labels))
 
     baseline_f1 = baseline_majority_f1(ds.y_train, ds.y_test)
@@ -94,7 +113,19 @@ def main() -> None:
     reports_dir = artifact_dir / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
 
-    joblib.dump({"pipeline": pipeline, "labels": ds.labels}, artifact_dir / "model.joblib")
+    info = {
+        "sklearn": sklearn.__version__,
+        "config": cfg.model_dump(mode="json"),
+        "train_count": len(ds.y_train),
+        "test_count": len(ds.y_test),
+        "labels": ds.labels,
+        "cv_scores": cv_scores.tolist(),
+    }
+    (artifact_dir / "run.json").write_text(json.dumps(info, indent=2))
+    joblib.dump(
+        {"pipeline": pipeline, "labels": ds.labels, "sklearn": sklearn.__version__},
+        artifact_dir / "model.joblib",
+    )
     with open(artifact_dir / "metrics.json", "w") as f:
         json.dump(metrics, f, indent=2)
     with open(reports_dir / "classification_report.json", "w") as f:

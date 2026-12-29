@@ -1,4 +1,5 @@
 """End-to-end smoke test: the pipeline should fit on tiny data and predict a known label."""
+
 from hsd.config import Config
 from hsd.models import build_pipeline
 

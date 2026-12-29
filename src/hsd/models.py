@@ -8,6 +8,7 @@ Design notes:
   in CalibratedClassifierCV so it exposes calibrated probabilities and can take
   part in soft voting alongside logistic regression and the random forest.
 """
+
 from __future__ import annotations
 
 from sklearn.calibration import CalibratedClassifierCV
@@ -24,6 +25,8 @@ from hsd.preprocess import TextCleaner
 def build_feature_union(cfg: Config) -> FeatureUnion:
     word = TfidfVectorizer(
         analyzer="word",
+        lowercase=False,
+        token_pattern=rf"(?u)\b\w{{{cfg.preprocess.min_token_len},}}\b",
         ngram_range=tuple(cfg.features.word.ngram_range),
         min_df=cfg.features.word.min_df,
         max_features=cfg.features.word.max_features,
@@ -31,6 +34,7 @@ def build_feature_union(cfg: Config) -> FeatureUnion:
     )
     char = TfidfVectorizer(
         analyzer="char_wb",
+        lowercase=False,
         ngram_range=tuple(cfg.features.char.ngram_range),
         min_df=cfg.features.char.min_df,
         max_features=cfg.features.char.max_features,
@@ -62,7 +66,7 @@ def build_estimator(cfg: Config) -> VotingClassifier:
         estimators=[("logreg", logreg), ("svc", svc), ("rf", rf)],
         voting="soft",
         weights=cfg.model.weights,
-        n_jobs=cfg.model.random_forest.n_jobs,
+        n_jobs=1,
     )
 
 
